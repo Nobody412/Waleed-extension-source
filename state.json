@@ -1,1 +1,12 @@
-{"versionCode": 106008, "contentHash": "4ed06f8eb2c11795b0b6758a5d5f5b8976fb97e158fb7524f55bdb6d6ed3e6a3"}
+{
+  "extensions": {
+    "eu.kanade.tachiyomi.extension.all.mangabakabrowse": {
+      "contentHash": "4ed06f8eb2c11795b0b6758a5d5f5b8976fb97e158fb7524f55bdb6d6ed3e6a3",
+      "versionCode": 106008
+    },
+    "eu.kanade.tachiyomi.extension.all.mangaupdatesbrowse": {
+      "contentHash": "281f564e2a23b4cbfc3a6532edeb6256051f6fff56b3841dc8081e22fb7e9c78",
+      "versionCode": 106000
+    }
+  }
+}

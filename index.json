@@ -28,6 +28,27 @@
             "homeUrl": "https://mangabaka.org"
           }
         ]
+      },
+      {
+        "name": "MangaUpdates",
+        "packageName": "eu.kanade.tachiyomi.extension.all.mangaupdatesbrowse",
+        "resources": {
+          "apkUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/mangaupdates-v1.6.0/mangaupdates-v1.6.0.apk",
+          "iconUrl": "https://raw.githubusercontent.com/Nobody412/Waleed-extension-source/main/src/all/mangaupdates/res/mipmap-xxxhdpi/ic_launcher.png?v=106000",
+          "jarUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/mangaupdates-v1.6.0/mangaupdates-v1.6.0.jar"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106000",
+        "versionName": "1.6.0",
+        "contentWarning": "CONTENT_WARNING_MIXED",
+        "sources": [
+          {
+            "id": "3729421682306920009",
+            "name": "MangaUpdates",
+            "language": "en",
+            "homeUrl": "https://www.mangaupdates.com"
+          }
+        ]
       }
     ]
   }
