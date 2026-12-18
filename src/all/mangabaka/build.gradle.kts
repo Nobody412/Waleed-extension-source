@@ -7,7 +7,7 @@ plugins {
 keiyoushi {
     name = "MangaBaka"
     pkgName = "all.mangabakabrowse"
-    versionCode = 7
+    versionCode = 8
     contentWarning = ContentWarning.MIXED
 
     source {
