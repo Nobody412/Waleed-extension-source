@@ -27,7 +27,9 @@ import kotlin.time.Duration.Companion.minutes
 
 // MangaBaka is a metadata database, so this source only browses and filters; it has no chapters to read
 @Source
-abstract class MangaBaka : KeiSource(), ConfigurableSource {
+abstract class MangaBaka :
+    KeiSource(),
+    ConfigurableSource {
 
     private val globalSettings by lazy {
         GlobalSettings(getPreferences())
@@ -38,8 +40,7 @@ abstract class MangaBaka : KeiSource(), ConfigurableSource {
     }
 
     // A search is limited to 30 uncached requests per minute, so stay a bit under it
-    override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder =
-        rateLimit(permits = 25, period = 1.minutes)
+    override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = rateLimit(permits = 25, period = 1.minutes)
 
     private val randomSeed = Random.nextDouble()
 
@@ -138,8 +139,7 @@ abstract class MangaBaka : KeiSource(), ConfigurableSource {
         }
     }
 
-    private fun String.asYear() =
-        trim().takeIf { it.length == 4 && it.all(Char::isDigit) }
+    private fun String.asYear() = trim().takeIf { it.length == 4 && it.all(Char::isDigit) }
 
     private suspend fun browse(
         page: Int,
@@ -171,8 +171,7 @@ abstract class MangaBaka : KeiSource(), ConfigurableSource {
         return getSeries(id, full = false).toSManga()
     }
 
-    override fun getMangaUrl(manga: SManga): String =
-        "$baseUrl/${manga.url}"
+    override fun getMangaUrl(manga: SManga): String = "$baseUrl/${manga.url}"
 
     override suspend fun getMangaUpdate(
         manga: SManga,
@@ -213,14 +212,12 @@ abstract class MangaBaka : KeiSource(), ConfigurableSource {
             .mapNotNull { it.series.toSManga() }
     }
 
-    override suspend fun getPageList(chapter: SChapter): List<Page> =
-        throw UnsupportedOperationException("MangaBaka has no chapters")
+    override suspend fun getPageList(chapter: SChapter): List<Page> = throw UnsupportedOperationException("MangaBaka has no chapters")
 
     override val supportsFilterFetching = true
 
     // The whole tag tree in one request.
-    override suspend fun fetchFilterData(): JsonElement =
-        client.get("$API_URL/v1/tags".toHttpUrl(), Fetch.XHR).parseAs()
+    override suspend fun fetchFilterData(): JsonElement = client.get("$API_URL/v1/tags".toHttpUrl(), Fetch.XHR).parseAs()
 
     override fun getFilterList(data: JsonElement?): FilterList {
         val filters = mutableListOf<Filter<*>>(

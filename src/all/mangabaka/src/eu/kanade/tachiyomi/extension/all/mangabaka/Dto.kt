@@ -188,8 +188,7 @@ class SeriesTag(
     @SerialName("is_spoiler") val isSpoiler: Boolean? = null,
     private val weight: String? = null,
 ) {
-    fun weightRank() =
-        WEIGHTS.indexOf(weight).takeIf { it >= 0 } ?: WEIGHTS.size
+    fun weightRank() = WEIGHTS.indexOf(weight).takeIf { it >= 0 } ?: WEIGHTS.size
 
     private companion object {
         val WEIGHTS = listOf(

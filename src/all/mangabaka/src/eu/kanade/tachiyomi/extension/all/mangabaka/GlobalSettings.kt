@@ -95,37 +95,38 @@ class GlobalSettings(
         val tags = series.tags.orEmpty()
 
         if (tags.any {
-            it.isGenre == true && normalize(it.name) in excludedGenres
-        }) {
+                it.isGenre == true && normalize(it.name) in excludedGenres
+            }
+        ) {
             return false
         }
 
         if (tags.any {
-            normalize(it.name) in excludedTags
-        }) {
+                normalize(it.name) in excludedTags
+            }
+        ) {
             return false
         }
 
         if (tags.any {
-            it.isDemographic == true &&
-                normalize(it.name) in demographicBlacklist
-        }) {
+                it.isDemographic == true &&
+                    normalize(it.name) in demographicBlacklist
+            }
+        ) {
             return false
         }
 
         return true
     }
 
-    private fun String.asNames(): Set<String> =
-        split(',')
-            .map { normalize(it) }
-            .filter { it.isNotEmpty() }
-            .toSet()
+    private fun String.asNames(): Set<String> = split(',')
+        .map { normalize(it) }
+        .filter { it.isNotEmpty() }
+        .toSet()
 
-    private fun normalize(value: String): String =
-        value.lowercase()
-            .replace(NAME_SEPARATORS, " ")
-            .trim()
+    private fun normalize(value: String): String = value.lowercase()
+        .replace(NAME_SEPARATORS, " ")
+        .trim()
 
     companion object {
         const val KEY_ENABLED = "global_filters_enabled"
