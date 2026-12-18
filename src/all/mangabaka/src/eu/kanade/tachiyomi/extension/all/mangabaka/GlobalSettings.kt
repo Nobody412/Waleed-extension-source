@@ -101,14 +101,12 @@ class GlobalSettings(private val preferences: SharedPreferences) {
         }
     }
 
-    private fun String.asNames() =
-        split(',')
-            .map { it.trim().normalized() }
-            .filter { it.isNotEmpty() }
-            .toSet()
+    private fun String.asNames() = split(',')
+        .map { it.trim().normalized() }
+        .filter { it.isNotEmpty() }
+        .toSet()
 
-    private fun String.normalized() =
-        lowercase().replace(Regex("[\\s_-]+"), " ").trim()
+    private fun String.normalized() = lowercase().replace(Regex("[\\s_-]+"), " ").trim()
 
     companion object {
         const val KEY_ENABLED = "global_filters_enabled"

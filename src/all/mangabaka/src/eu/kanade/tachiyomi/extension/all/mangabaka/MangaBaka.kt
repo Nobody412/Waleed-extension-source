@@ -27,7 +27,9 @@ import kotlin.time.Duration.Companion.seconds
 
 // MangaBaka is a metadata database, so this source only browses and filters; it has no chapters to read
 @Source
-abstract class MangaBaka : KeiSource(), ConfigurableSource {
+abstract class MangaBaka :
+    KeiSource(),
+    ConfigurableSource {
 
     private val globalSettings by lazy { GlobalSettings(getPreferences()) }
 
@@ -195,14 +197,12 @@ abstract class MangaBaka : KeiSource(), ConfigurableSource {
             .mapNotNull { it.series.toSManga() }
     }
 
-    override suspend fun getPageList(chapter: SChapter): List<Page> =
-        throw UnsupportedOperationException("MangaBaka has no chapters")
+    override suspend fun getPageList(chapter: SChapter): List<Page> = throw UnsupportedOperationException("MangaBaka has no chapters")
 
     override val supportsFilterFetching = true
 
     // The whole tag tree in one request
-    override suspend fun fetchFilterData(): JsonElement =
-        client.get("$API_URL/v1/tags".toHttpUrl(), Fetch.XHR).parseAs()
+    override suspend fun fetchFilterData(): JsonElement = client.get("$API_URL/v1/tags".toHttpUrl(), Fetch.XHR).parseAs()
 
     override fun getFilterList(data: JsonElement?): FilterList {
         val genres = data?.let { tagsFrom(it).toGenreGroup() }

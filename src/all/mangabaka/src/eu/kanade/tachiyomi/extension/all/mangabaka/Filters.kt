@@ -21,8 +21,7 @@ class SortFilter :
     }
 }
 
-class ValueCheckBox(name: String, val value: String, default: Boolean = false) :
-    Filter.CheckBox(name, default)
+class ValueCheckBox(name: String, val value: String, default: Boolean = false) : Filter.CheckBox(name, default)
 
 class TypeGroup :
     Filter.Group<ValueCheckBox>(
@@ -101,26 +100,23 @@ class MinRatingFilter : Filter.Text("Minimum rating (0-100)")
 
 class TagTriState(name: String, val id: Int) : Filter.TriState(name)
 
-class TagGroup(name: String, tags: List<TagTriState>) :
-    Filter.Group<TagTriState>(name, tags)
+class TagGroup(name: String, tags: List<TagTriState>) : Filter.Group<TagTriState>(name, tags)
 
 class IncludeTagsFilter : Filter.Text("Include tags (comma separated)")
 
 class ExcludeTagsFilter : Filter.Text("Exclude tags (comma separated)")
 
-fun List<Tag>.toGenreGroup(): TagGroup? =
-    filter { it.isGenre == true }
-        .sortedBy { it.name.lowercase() }
-        .map { TagTriState(it.name, it.id) }
-        .takeIf { it.isNotEmpty() }
-        ?.let { TagGroup("Genres", it) }
+fun List<Tag>.toGenreGroup(): TagGroup? = filter { it.isGenre == true }
+    .sortedBy { it.name.lowercase() }
+    .map { TagTriState(it.name, it.id) }
+    .takeIf { it.isNotEmpty() }
+    ?.let { TagGroup("Genres", it) }
 
 private const val MAX_SUGGESTIONS = 8
 
 private val SEPARATORS = Regex("[\\s_-]+")
 
-private fun String.normalized() =
-    lowercase().replace(SEPARATORS, " ").trim()
+private fun String.normalized() = lowercase().replace(SEPARATORS, " ").trim()
 
 /**
  * Resolves user-entered tag names.
