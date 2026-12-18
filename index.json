@@ -5,20 +5,20 @@
   "contact": {
     "website": "https://github.com/Nobody412/Waleed-extension-source"
   },
-  "iconUrl": "https://raw.githubusercontent.com/Nobody412/Waleed-extension-source/main/repo-icon.png?v=106006",
+  "iconUrl": "https://raw.githubusercontent.com/Nobody412/Waleed-extension-source/main/repo-icon.png?v=106007",
   "extensionList": {
     "extensions": [
       {
         "name": "MangaBaka",
         "packageName": "eu.kanade.tachiyomi.extension.all.mangabakabrowse",
         "resources": {
-          "apkUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/v1.6.6/waleed-extension-v1.6.6.apk",
-          "iconUrl": "https://raw.githubusercontent.com/Nobody412/Waleed-extension-source/main/src/all/mangabaka/res/mipmap-xxxhdpi/ic_launcher.png?v=106006",
-          "jarUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/v1.6.6/waleed-extension-v1.6.6.jar"
+          "apkUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/v1.6.7/waleed-extension-v1.6.7.apk",
+          "iconUrl": "https://raw.githubusercontent.com/Nobody412/Waleed-extension-source/main/src/all/mangabaka/res/mipmap-xxxhdpi/ic_launcher.png?v=106007",
+          "jarUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/v1.6.7/waleed-extension-v1.6.7.jar"
         },
         "extensionLib": "1.6",
-        "versionCode": "106006",
-        "versionName": "1.6.6",
+        "versionCode": "106007",
+        "versionName": "1.6.7",
         "contentWarning": "CONTENT_WARNING_MIXED",
         "sources": [
           {
