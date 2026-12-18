@@ -17,6 +17,7 @@ import keiyoushi.source.model.SManga
 import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.utils.firstInstanceOrNull
 import keiyoushi.utils.getPreferences
+import keiyoushi.utils.jsonInstance
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.stringOrNull
 import keiyoushi.utils.toJsonRequestBody
@@ -70,7 +71,10 @@ abstract class MangaUpdates :
     private var genreCache: List<GenreInfo>? = null
 
     @Volatile
-    private var genreCacheSource: JsonElement? = null
+    private var filterDataCache: FilterData? = null
+
+    @Volatile
+    private var filterDataSource: JsonElement? = null
 
     override suspend fun getPopularMangaList(page: Int): MangasPage = browse(buildSearchRequest(page = page, orderby = "rating"))
 
@@ -81,7 +85,10 @@ abstract class MangaUpdates :
             .toMutableList()
         val excludedGenres = resolveGenres(filters.firstInstanceOrNull<ExcludeGenresFilter>()?.state.orEmpty())
             .toMutableList()
-        val categoryNames = resolveCategories(filters.firstInstanceOrNull<IncludeCategoriesFilter>()?.state.orEmpty())
+        val includedCategories = resolveCategories(filters.firstInstanceOrNull<IncludeCategoriesFilter>()?.state.orEmpty())
+            .toMutableList()
+        val excludedCategories = resolveCategories(filters.firstInstanceOrNull<ExcludeCategoriesFilter>()?.state.orEmpty())
+            .toMutableList()
 
         var orderby: String? = null
         var stype: String? = null
@@ -106,9 +113,22 @@ abstract class MangaUpdates :
                         it.isExcluded() && it.genre !in excludedGenres -> excludedGenres += it.genre
                     }
                 }
+                is CategoryGroup -> filter.state.forEach {
+                    when {
+                        it.isIncluded() -> includedCategories.addIfMissing(it.category)
+                        it.isExcluded() -> excludedCategories.addIfMissing(it.category)
+                    }
+                }
                 else -> {}
             }
         }
+
+        includedCategories.firstOrNull { included -> excludedCategories.any { it.sameName(included) } }?.let {
+            throw IllegalArgumentException("Category \"$it\" is both included and excluded.")
+        }
+
+        // MangaUpdates excludes a category when its name is prefixed with "-".
+        val categories = includedCategories + excludedCategories.map { "-$it" }
 
         return browse(
             buildSearchRequest(
@@ -118,7 +138,7 @@ abstract class MangaUpdates :
                 licensed = licensed,
                 type = types.takeIf { it.isNotEmpty() },
                 year = year,
-                category = categoryNames.takeIf { it.isNotEmpty() },
+                category = categories.takeIf { it.isNotEmpty() },
                 filters = releaseFilters.takeIf { it.isNotEmpty() },
                 genre = includedGenres.takeIf { it.isNotEmpty() },
                 excludeGenre = excludedGenres.takeIf { it.isNotEmpty() },
@@ -168,13 +188,36 @@ abstract class MangaUpdates :
         ?: client.get(API_GENRES_URL, apiHeaders, Fetch.XHR).parseAs<List<GenreInfo>>()
             .also { genreCache = it }
 
-    private fun genresFrom(data: JsonElement): List<GenreInfo> {
-        val cached = genreCache
-        if (cached != null && data === genreCacheSource) return cached
-        return data.parseAs<List<GenreInfo>>().also {
-            genreCache = it
-            genreCacheSource = data
+    // Throws on data cached by older versions (a bare genre array), which makes the framework refetch it.
+    private fun filterDataFrom(data: JsonElement): FilterData {
+        val cached = filterDataCache
+        if (cached != null && data === filterDataSource) return cached
+        return data.parseAs<FilterData>().also {
+            filterDataCache = it
+            filterDataSource = data
+            genreCache = it.genres
         }
+    }
+
+    // Most-used categories first; the whole list is thousands long, which is too heavy for a filter screen.
+    private suspend fun fetchCategories(): List<CategoryRecord> {
+        val categories = LinkedHashMap<String, CategoryRecord>()
+
+        for (page in 1..MAX_CATEGORY_PAGES) {
+            val request = CategorySearchRequest(search = null, perpage = CATEGORY_PAGE_SIZE, orderby = "usage", page = page)
+            val results = client.post(API_CATEGORIES_SEARCH_URL, apiHeaders, Fetch.XHR, request.toJsonRequestBody())
+                .parseAs<CategorySearchResponse>()
+                .results
+                .map { it.record }
+
+            // Stop at the end of the list, or if the API ignores the page number and repeats itself
+            val before = categories.size
+            results.forEach { if (it.category.normalizeName() !in categories) categories[it.category.normalizeName()] = it }
+            if (results.isEmpty() || categories.size == before) break
+        }
+
+        check(categories.isNotEmpty()) { "MangaUpdates returned no categories" }
+        return categories.values.toList()
     }
 
     override suspend fun getMangaByUrl(url: HttpUrl): SManga? {
@@ -215,11 +258,17 @@ abstract class MangaUpdates :
 
     override val supportsFilterFetching = true
 
-    // The genre list changes rarely, so the framework caches it on disk
-    override suspend fun fetchFilterData(): JsonElement = client.get(API_GENRES_URL, apiHeaders, Fetch.XHR).parseAs<JsonElement>()
+    // Genres and categories change rarely, so the framework caches them on disk
+    override suspend fun fetchFilterData(): JsonElement {
+        val genres = client.get(API_GENRES_URL, apiHeaders, Fetch.XHR).parseAs<List<GenreInfo>>()
+        val data = FilterData(genres = genres, categories = fetchCategories())
+        return jsonInstance.encodeToJsonElement(FilterData.serializer(), data)
+    }
 
     override fun getFilterList(data: JsonElement?): FilterList {
-        val genreGroup = data?.let { genresFrom(it).toGenreGroup() }
+        val filterData = data?.let(::filterDataFrom)
+        val genreGroup = filterData?.genres?.toGenreGroup()
+        val categoryGroups = filterData?.categories?.toCategoryGroups().orEmpty()
 
         return FilterList(
             listOfNotNull<Filter<*>>(
@@ -228,8 +277,12 @@ abstract class MangaUpdates :
                 IncludeGenresFilter(),
                 ExcludeGenresFilter(),
                 IncludeCategoriesFilter(),
+                ExcludeCategoriesFilter(),
                 Filter.Separator(),
+                // MangaUpdates can only require every selected genre and category at once; it has no "any of" matching
+                Filter.Header("Selected genres and categories must all match"),
                 genreGroup,
+            ) + categoryGroups + listOf<Filter<*>>(
                 TypeGroup(),
                 ReleaseFiltersGroup(),
                 LicensedFilter(),
@@ -268,10 +321,17 @@ private fun buildSearchRequest(
 
 private fun String.isNumericId() = isNotEmpty() && all(Char::isDigit)
 
+private fun String.sameName(other: String) = normalizeName() == other.normalizeName()
+
+private fun MutableList<String>.addIfMissing(name: String) {
+    if (none { it.sameName(name) }) add(name)
+}
+
 private const val API_HOST = "api.mangaupdates.com"
 private const val API_URL = "https://$API_HOST"
 private const val PAGE_SIZE = 50
 private const val CATEGORY_PAGE_SIZE = 50
+private const val MAX_CATEGORY_PAGES = 12
 private const val USER_AGENT = "WaleedMangaUpdates/0.1 " +
     "(+https://github.com/Nobody412/Waleed-extension-source)"
 private val API_SEARCH_URL = "$API_URL/v1/series/search".toHttpUrl()

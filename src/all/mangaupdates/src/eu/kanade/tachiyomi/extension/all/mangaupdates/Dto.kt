@@ -61,9 +61,10 @@ class SeriesRecord(
 
 @Serializable
 class CategorySearchRequest(
-    private val search: String,
+    private val search: String?,
     private val perpage: Int?,
     private val orderby: String?,
+    private val page: Int? = null,
 )
 
 @Serializable
@@ -80,6 +81,13 @@ class CategorySearchResult(
 class CategoryRecord(
     val category: String,
     val usage: Int?,
+)
+
+/** Everything the filter list is built from; stored in the framework's filter cache as JSON. */
+@Serializable
+class FilterData(
+    val genres: List<GenreInfo>,
+    val categories: List<CategoryRecord>,
 )
 
 @Serializable

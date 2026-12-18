@@ -1,0 +1,371 @@
+diff -ruN a/mangaupdates/build.gradle.kts b/mangaupdates/build.gradle.kts
+--- a/src/all/mangaupdates/build.gradle.kts	2026-12-18 19:08:03.287444252 +0000
++++ b/src/all/mangaupdates/build.gradle.kts	2026-12-18 19:08:03.288874480 +0000
+@@ -7,7 +7,7 @@
+ keiyoushi {
+     name = "MangaUpdates"
+     pkgName = "all.mangaupdatesbrowse"
+-    versionCode = 0
++    versionCode = 1
+     contentWarning = ContentWarning.MIXED
+ 
+     source {
+diff -ruN a/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/CategoryGroups.kt b/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/CategoryGroups.kt
+--- a/src/all/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/CategoryGroups.kt	1970-01-01 00:00:00.000000000 +0000
++++ b/src/all/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/CategoryGroups.kt	2026-12-18 19:08:03.288864749 +0000
+@@ -0,0 +1,140 @@
++package eu.kanade.tachiyomi.extension.all.mangaupdates
++
++/**
++ * MangaUpdates categories are a flat, user-voted list with no parent/child data,
++ * so the groups shown in the filters come from the rules below.
++ *
++ * The first matching rule wins, so order matters: put narrow groups (Parody, Based On)
++ * before broad keyword groups. To improve the categorization, edit [CATEGORY_RULES] only;
++ * anything unmatched lands in [OTHER_GROUP].
++ */
++internal class CategoryRule(
++    val group: String,
++    /** Whole normalized names, e.g. "parody". */
++    val exact: Set<String> = emptySet(),
++    /** Normalized names that start with one of these, e.g. "based on". */
++    val prefixes: List<String> = emptyList(),
++    /** Whole words or phrases anywhere in the name, e.g. "protagonist". Plurals must be listed. */
++    val words: Set<String> = emptySet(),
++) {
++    fun matches(normalized: String, padded: String): Boolean = normalized in exact ||
++        prefixes.any { normalized.startsWith(it) } ||
++        words.any { " $it " in padded }
++}
++
++internal const val OTHER_GROUP = "Other"
++
++internal val CATEGORY_RULES: List<CategoryRule> = listOf(
++    CategoryRule(
++        group = "Based On",
++        prefixes = listOf("based on", "based off", "adapted from"),
++    ),
++    CategoryRule(
++        group = "Adaptations",
++        prefixes = listOf("adapted to", "adaptation"),
++    ),
++    CategoryRule(
++        group = "Parody & Crossover",
++        exact = setOf("parody", "crossover"),
++        words = setOf("parody", "parodies", "crossover", "fanfiction", "fan fiction", "fan work", "fan works"),
++    ),
++    CategoryRule(
++        group = "Isekai & Rebirth",
++        words = setOf(
++            "isekai", "another world", "reincarnation", "reincarnated", "transmigration", "transported",
++            "summoned", "regression", "regressor", "returner", "time travel", "time loop", "rebirth", "second chance",
++        ),
++    ),
++    CategoryRule(
++        group = "Mature & Dark Themes",
++        words = setOf(
++            "gore", "violence", "nudity", "sex", "sexual", "explicit", "rape", "incest", "bdsm", "prostitution",
++            "abuse", "torture", "murder", "suicide", "drug", "drugs", "cannibalism", "harassment", "bullying",
++            "stalking", "kidnapping",
++        ),
++    ),
++    CategoryRule(
++        group = "Protagonist & Characters",
++        words = setOf(
++            "protagonist", "protagonists", "lead", "leads", "heroine", "hero", "villain", "villainess", "antihero",
++            "anti hero", "genius", "overpowered", "mc",
++        ),
++    ),
++    CategoryRule(
++        group = "Romance & Relationships",
++        words = setOf(
++            "love", "romance", "romantic", "marriage", "married", "couple", "couples", "harem", "reverse harem",
++            "boyfriend", "girlfriend", "dating", "relationship", "relationships", "husband", "wife", "fiance",
++            "fiancee", "engagement", "childhood friend", "childhood friends", "crush", "jealousy", "love triangle",
++            "first love", "unrequited love",
++        ),
++    ),
++    CategoryRule(
++        group = "Game Elements",
++        words = setOf(
++            "game", "games", "gamer", "gamers", "video game", "video games", "level", "levels", "skill", "skills",
++            "status window", "mmorpg", "vrmmo", "dungeon", "dungeons", "tower", "virtual reality",
++        ),
++    ),
++    CategoryRule(
++        group = "Supernatural & Fantasy",
++        words = setOf(
++            "magic", "magical", "magician", "mage", "wizard", "witch", "superpower", "superpowers", "super powers",
++            "supernatural", "monster", "monsters", "demon", "demons", "dragon", "dragons", "vampire", "vampires",
++            "ghost", "ghosts", "spirit", "spirits", "youkai", "yokai", "elf", "elves", "fairy", "cultivation",
++            "martial arts", "sword", "swords", "swordsman", "swordplay", "god", "gods", "angel", "angels",
++            "zombie", "zombies", "werewolf", "beast", "beasts", "curse", "curses", "exorcist", "alchemy",
++            "necromancer",
++        ),
++    ),
++    CategoryRule(
++        group = "Work, Hobbies & Sports",
++        words = setOf(
++            "cooking", "chef", "food", "restaurant", "music", "band", "idol", "idols", "singer", "sports", "baseball",
++            "soccer", "basketball", "volleyball", "tennis", "swimming", "racing", "boxing", "fishing", "gambling",
++            "medical", "doctor", "hospital", "detective", "police", "military", "soldier", "office", "workplace",
++            "company", "artist", "voice actor", "entertainment industry", "show business",
++        ),
++    ),
++    CategoryRule(
++        group = "Format & Style",
++        words = setOf(
++            "4 koma", "yonkoma", "full color", "webtoon", "long strip", "anthology", "omnibus", "one shot", "oneshot",
++            "short stories", "episodic", "vertical scroll",
++        ),
++    ),
++    CategoryRule(
++        group = "Setting & World",
++        words = setOf(
++            "school", "academy", "high school", "college", "university", "medieval", "modern", "historical",
++            "post apocalyptic", "apocalypse", "dystopia", "alternate world", "parallel world", "kingdom", "empire",
++            "royalty", "nobility", "palace", "space", "future", "ancient",
++        ),
++    ),
++)
++
++private val NON_ALPHANUMERIC = Regex("""[^\p{L}\p{N}]+""")
++
++private fun CategoryRecord.groupName(): String {
++    val normalized = category.normalizeName()
++    val padded = " " + normalized.replace(NON_ALPHANUMERIC, " ").trim() + " "
++    return CATEGORY_RULES.firstOrNull { it.matches(normalized, padded) }?.group ?: OTHER_GROUP
++}
++
++/** Groups categories by [CATEGORY_RULES]; groups follow rule order with [OTHER_GROUP] last, tags are sorted by name. */
++fun List<CategoryRecord>.toCategoryGroups(): List<CategoryGroup> {
++    val byGroup = filter { it.category.isNotBlank() }
++        .distinctBy { it.category.normalizeName() }
++        .groupBy { it.groupName() }
++
++    val order = CATEGORY_RULES.map { it.group } + OTHER_GROUP
++
++    return order.mapNotNull { group ->
++        byGroup[group]?.let { members ->
++            CategoryGroup(
++                group,
++                members.sortedBy { it.category.lowercase() }.map { CategoryTriState(it.category, it.category) },
++            )
++        }
++    }
++}
+diff -ruN a/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/Dto.kt b/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/Dto.kt
+--- a/src/all/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/Dto.kt	2026-12-18 19:08:03.287664189 +0000
++++ b/src/all/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/Dto.kt	2026-12-18 19:08:03.288823320 +0000
+@@ -61,9 +61,10 @@
+ 
+ @Serializable
+ class CategorySearchRequest(
+-    private val search: String,
++    private val search: String?,
+     private val perpage: Int?,
+     private val orderby: String?,
++    private val page: Int? = null,
+ )
+ 
+ @Serializable
+@@ -82,6 +83,13 @@
+     val usage: Int?,
+ )
+ 
++/** Everything the filter list is built from; stored in the framework's filter cache as JSON. */
++@Serializable
++class FilterData(
++    val genres: List<GenreInfo>,
++    val categories: List<CategoryRecord>,
++)
++
+ @Serializable
+ class GenreInfo(
+     val genre: String,
+diff -ruN a/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/Filters.kt b/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/Filters.kt
+--- a/src/all/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/Filters.kt	2026-12-18 19:08:03.287680970 +0000
++++ b/src/all/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/Filters.kt	2026-12-18 19:08:03.288836370 +0000
+@@ -102,10 +102,17 @@
+ 
+ class IncludeCategoriesFilter : Filter.Text("Include categories (comma separated)")
+ 
++class ExcludeCategoriesFilter : Filter.Text("Exclude categories (comma separated)")
++
+ class GenreTriState(name: String, val genre: String) : Filter.TriState(name)
+ 
+ class GenreGroup(name: String, genres: List<GenreTriState>) : Filter.Group<GenreTriState>(name, genres)
+ 
++/** Neutral = ignored, included = category, excluded = "-category" in the search request. */
++class CategoryTriState(name: String, val category: String) : Filter.TriState(name)
++
++class CategoryGroup(name: String, categories: List<CategoryTriState>) : Filter.Group<CategoryTriState>(name, categories)
++
+ fun List<GenreInfo>.toGenreGroup(): GenreGroup? = sortedBy { it.genre.lowercase() }
+     .map { GenreTriState(it.genre, it.genre) }
+     .takeIf { it.isNotEmpty() }
+diff -ruN a/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/MangaUpdates.kt b/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/MangaUpdates.kt
+--- a/src/all/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/MangaUpdates.kt	2026-12-18 19:08:03.287699143 +0000
++++ b/src/all/mangaupdates/src/eu/kanade/tachiyomi/extension/all/mangaupdates/MangaUpdates.kt	2026-12-18 19:08:03.288852830 +0000
+@@ -17,6 +17,7 @@
+ import keiyoushi.source.model.SMangaUpdate
+ import keiyoushi.utils.firstInstanceOrNull
+ import keiyoushi.utils.getPreferences
++import keiyoushi.utils.jsonInstance
+ import keiyoushi.utils.parseAs
+ import keiyoushi.utils.stringOrNull
+ import keiyoushi.utils.toJsonRequestBody
+@@ -70,7 +71,10 @@
+     private var genreCache: List<GenreInfo>? = null
+ 
+     @Volatile
+-    private var genreCacheSource: JsonElement? = null
++    private var filterDataCache: FilterData? = null
++
++    @Volatile
++    private var filterDataSource: JsonElement? = null
+ 
+     override suspend fun getPopularMangaList(page: Int): MangasPage = browse(buildSearchRequest(page = page, orderby = "rating"))
+ 
+@@ -81,7 +85,10 @@
+             .toMutableList()
+         val excludedGenres = resolveGenres(filters.firstInstanceOrNull<ExcludeGenresFilter>()?.state.orEmpty())
+             .toMutableList()
+-        val categoryNames = resolveCategories(filters.firstInstanceOrNull<IncludeCategoriesFilter>()?.state.orEmpty())
++        val includedCategories = resolveCategories(filters.firstInstanceOrNull<IncludeCategoriesFilter>()?.state.orEmpty())
++            .toMutableList()
++        val excludedCategories = resolveCategories(filters.firstInstanceOrNull<ExcludeCategoriesFilter>()?.state.orEmpty())
++            .toMutableList()
+ 
+         var orderby: String? = null
+         var stype: String? = null
+@@ -106,10 +113,23 @@
+                         it.isExcluded() && it.genre !in excludedGenres -> excludedGenres += it.genre
+                     }
+                 }
++                is CategoryGroup -> filter.state.forEach {
++                    when {
++                        it.isIncluded() -> includedCategories.addIfMissing(it.category)
++                        it.isExcluded() -> excludedCategories.addIfMissing(it.category)
++                    }
++                }
+                 else -> {}
+             }
+         }
+ 
++        includedCategories.firstOrNull { included -> excludedCategories.any { it.sameName(included) } }?.let {
++            throw IllegalArgumentException("Category \"$it\" is both included and excluded.")
++        }
++
++        // MangaUpdates excludes a category when its name is prefixed with "-".
++        val categories = includedCategories + excludedCategories.map { "-$it" }
++
+         return browse(
+             buildSearchRequest(
+                 page = page,
+@@ -118,7 +138,7 @@
+                 licensed = licensed,
+                 type = types.takeIf { it.isNotEmpty() },
+                 year = year,
+-                category = categoryNames.takeIf { it.isNotEmpty() },
++                category = categories.takeIf { it.isNotEmpty() },
+                 filters = releaseFilters.takeIf { it.isNotEmpty() },
+                 genre = includedGenres.takeIf { it.isNotEmpty() },
+                 excludeGenre = excludedGenres.takeIf { it.isNotEmpty() },
+@@ -168,15 +188,38 @@
+         ?: client.get(API_GENRES_URL, apiHeaders, Fetch.XHR).parseAs<List<GenreInfo>>()
+             .also { genreCache = it }
+ 
+-    private fun genresFrom(data: JsonElement): List<GenreInfo> {
+-        val cached = genreCache
+-        if (cached != null && data === genreCacheSource) return cached
+-        return data.parseAs<List<GenreInfo>>().also {
+-            genreCache = it
+-            genreCacheSource = data
++    // Throws on data cached by older versions (a bare genre array), which makes the framework refetch it.
++    private fun filterDataFrom(data: JsonElement): FilterData {
++        val cached = filterDataCache
++        if (cached != null && data === filterDataSource) return cached
++        return data.parseAs<FilterData>().also {
++            filterDataCache = it
++            filterDataSource = data
++            genreCache = it.genres
+         }
+     }
+ 
++    // Most-used categories first; the whole list is thousands long, which is too heavy for a filter screen.
++    private suspend fun fetchCategories(): List<CategoryRecord> {
++        val categories = LinkedHashMap<String, CategoryRecord>()
++
++        for (page in 1..MAX_CATEGORY_PAGES) {
++            val request = CategorySearchRequest(search = null, perpage = CATEGORY_PAGE_SIZE, orderby = "usage", page = page)
++            val results = client.post(API_CATEGORIES_SEARCH_URL, apiHeaders, Fetch.XHR, request.toJsonRequestBody())
++                .parseAs<CategorySearchResponse>()
++                .results
++                .map { it.record }
++
++            // Stop at the end of the list, or if the API ignores the page number and repeats itself
++            val before = categories.size
++            results.forEach { if (it.category.normalizeName() !in categories) categories[it.category.normalizeName()] = it }
++            if (results.isEmpty() || categories.size == before) break
++        }
++
++        check(categories.isNotEmpty()) { "MangaUpdates returned no categories" }
++        return categories.values.toList()
++    }
++
+     override suspend fun getMangaByUrl(url: HttpUrl): SManga? {
+         if (url.host != baseUrl.toHttpUrl().host && url.host != API_HOST) return null
+         val id = url.queryParameter("id")?.trim()?.takeIf { it.isNumericId() }
+@@ -215,11 +258,17 @@
+ 
+     override val supportsFilterFetching = true
+ 
+-    // The genre list changes rarely, so the framework caches it on disk
+-    override suspend fun fetchFilterData(): JsonElement = client.get(API_GENRES_URL, apiHeaders, Fetch.XHR).parseAs<JsonElement>()
++    // Genres and categories change rarely, so the framework caches them on disk
++    override suspend fun fetchFilterData(): JsonElement {
++        val genres = client.get(API_GENRES_URL, apiHeaders, Fetch.XHR).parseAs<List<GenreInfo>>()
++        val data = FilterData(genres = genres, categories = fetchCategories())
++        return jsonInstance.encodeToJsonElement(FilterData.serializer(), data)
++    }
+ 
+     override fun getFilterList(data: JsonElement?): FilterList {
+-        val genreGroup = data?.let { genresFrom(it).toGenreGroup() }
++        val filterData = data?.let(::filterDataFrom)
++        val genreGroup = filterData?.genres?.toGenreGroup()
++        val categoryGroups = filterData?.categories?.toCategoryGroups().orEmpty()
+ 
+         return FilterList(
+             listOfNotNull<Filter<*>>(
+@@ -228,8 +277,12 @@
+                 IncludeGenresFilter(),
+                 ExcludeGenresFilter(),
+                 IncludeCategoriesFilter(),
++                ExcludeCategoriesFilter(),
+                 Filter.Separator(),
++                // MangaUpdates can only require every selected genre and category at once; it has no "any of" matching
++                Filter.Header("Selected genres and categories must all match"),
+                 genreGroup,
++            ) + categoryGroups + listOf<Filter<*>>(
+                 TypeGroup(),
+                 ReleaseFiltersGroup(),
+                 LicensedFilter(),
+@@ -268,10 +321,17 @@
+ 
+ private fun String.isNumericId() = isNotEmpty() && all(Char::isDigit)
+ 
++private fun String.sameName(other: String) = normalizeName() == other.normalizeName()
++
++private fun MutableList<String>.addIfMissing(name: String) {
++    if (none { it.sameName(name) }) add(name)
++}
++
+ private const val API_HOST = "api.mangaupdates.com"
+ private const val API_URL = "https://$API_HOST"
+ private const val PAGE_SIZE = 50
+ private const val CATEGORY_PAGE_SIZE = 50
++private const val MAX_CATEGORY_PAGES = 12
+ private const val USER_AGENT = "WaleedMangaUpdates/0.1 " +
+     "(+https://github.com/Nobody412/Waleed-extension-source)"
+ private val API_SEARCH_URL = "$API_URL/v1/series/search".toHttpUrl()

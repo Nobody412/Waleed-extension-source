@@ -10,7 +10,7 @@ class SortFilter :
     val value get() = SORTS[state].second
 
     private companion object {
-        val SORTS: List<Pair<String, String?>> = listOf(
+        val SORTS: List<Pair<String, String?>> = listOf<Pair<String, String?>>(
             "Default" to null,
             "Score" to "score",
             "Rating" to "rating",
@@ -31,7 +31,7 @@ class SearchFieldFilter :
     val value get() = OPTIONS[state].second
 
     private companion object {
-        val OPTIONS: List<Pair<String, String?>> = listOf(
+        val OPTIONS: List<Pair<String, String?>> = listOf<Pair<String, String?>>(
             "Title" to null,
             "Description" to "description",
         )
@@ -46,7 +46,7 @@ class LicensedFilter :
     val value get() = OPTIONS[state].second
 
     private companion object {
-        val OPTIONS: List<Pair<String, String?>> = listOf(
+        val OPTIONS: List<Pair<String, String?>> = listOf<Pair<String, String?>>(
             "Any" to null,
             "Licensed" to "yes",
             "Unlicensed" to "no",
@@ -102,9 +102,16 @@ class ExcludeGenresFilter : Filter.Text("Exclude genres (comma separated)")
 
 class IncludeCategoriesFilter : Filter.Text("Include categories (comma separated)")
 
+class ExcludeCategoriesFilter : Filter.Text("Exclude categories (comma separated)")
+
 class GenreTriState(name: String, val genre: String) : Filter.TriState(name)
 
 class GenreGroup(name: String, genres: List<GenreTriState>) : Filter.Group<GenreTriState>(name, genres)
+
+/** Neutral = ignored, included = category, excluded = "-category" in the search request. */
+class CategoryTriState(name: String, val category: String) : Filter.TriState(name)
+
+class CategoryGroup(name: String, categories: List<CategoryTriState>) : Filter.Group<CategoryTriState>(name, categories)
 
 fun List<GenreInfo>.toGenreGroup(): GenreGroup? = sortedBy { it.genre.lowercase() }
     .map { GenreTriState(it.genre, it.genre) }
