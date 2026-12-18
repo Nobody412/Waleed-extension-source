@@ -8,6 +8,8 @@ Prints/exports `changed` (true/false), `tag`, `apk` and `jar` for the workflow's
 import gzip
 import json
 import os
+import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -18,6 +20,7 @@ build_dir = Path(sys.argv[1])
 repo_dir = Path(sys.argv[2])
 signing_key = sys.argv[3].strip().lower()
 repo_name = os.environ["REPO_NAME"]
+REPO_TITLE = "waleed-extension"
 
 info = json.loads((build_dir / "keiyoushi-source-info.json").read_text(encoding="utf-8"))
 apk = next((build_dir / "outputs/apk/release").glob("*.apk"))
@@ -27,7 +30,14 @@ package_name = info["packageName"]
 version_code = info["versionCode"]
 content_hash = info["contentHash"]
 tag = f"v{info['versionName']}"
-title = f"{info['name']} v{info['versionName']}"
+title = f"{REPO_TITLE} v{info['versionName']}"
+slug = re.sub(r"[^a-z0-9]+", "-", REPO_TITLE.lower()).strip("-")
+asset_dir = build_dir / "release-assets"
+asset_dir.mkdir(exist_ok=True)
+apk_asset = asset_dir / f"{slug}-v{info['versionName']}.apk"
+jar_asset = asset_dir / f"{slug}-v{info['versionName']}.jar"
+shutil.copyfile(apk, apk_asset)
+shutil.copyfile(jar, jar_asset)
 
 state_file = repo_dir / "state.json"
 state = json.loads(state_file.read_text()) if state_file.exists() else {}
@@ -45,14 +55,15 @@ else:
 
 if changed:
     raw = f"https://raw.githubusercontent.com/{repo_name}/main/src/all/mangabaka/res/mipmap-xxxhdpi/ic_launcher.png"
+    repo_icon = f"https://raw.githubusercontent.com/{repo_name}/main/repo-icon.png"
     release = f"https://github.com/{repo_name}/releases/download/{tag}"
     extension = index_pb2.Extension(
         name=info["name"],
         packageName=package_name,
         resources=index_pb2.Resources(
-            apkUrl=f"{release}/{apk.name}",
+            apkUrl=f"{release}/{apk_asset.name}",
             iconUrl=raw,
-            jarUrl=f"{release}/{jar.name}",
+            jarUrl=f"{release}/{jar_asset.name}",
         ),
         extensionLib=info["extensionLib"],
         versionCode=version_code,
@@ -70,12 +81,12 @@ if changed:
         ],
     )
     index = index_pb2.Index(
-        name=info["name"],
+        name=REPO_TITLE,
         badgeLabel="WLD",
         signingKey=signing_key,
         contact=index_pb2.Contact(website=f"https://github.com/{repo_name}"),
         extensionList=index_pb2.ExtensionList(extensions=[extension]),
-        iconUrl=raw,
+        iconUrl=repo_icon,
     )
     (repo_dir / "index.json").write_text(
         json_format.MessageToJson(index, always_print_fields_with_no_presence=False, preserving_proto_field_name=True),
@@ -84,7 +95,7 @@ if changed:
     (repo_dir / "index.pb").write_bytes(gzip.compress(index.SerializeToString(deterministic=True), mtime=0))
     state_file.write_text(json.dumps({"versionCode": version_code, "contentHash": content_hash}) + "\n")
 
-outputs = {"changed": str(changed).lower(), "tag": tag, "title": title, "apk": str(apk), "jar": str(jar)}
+outputs = {"changed": str(changed).lower(), "tag": tag, "title": title, "apk": str(apk_asset), "jar": str(jar_asset)}
 for key, value in outputs.items():
     print(f"{key}={value}")
 if "GITHUB_OUTPUT" in os.environ:
