@@ -1,3 +1,4 @@
+
 package eu.kanade.tachiyomi.extension.all.mangabaka
 
 import keiyoushi.source.model.SManga
@@ -62,7 +63,7 @@ class Series(
     private val description: String? = null,
     private val status: String? = null,
     private val type: String? = null,
-    @SerialName("content_rating") private val contentRating: String? = null,
+    @SerialName("content_rating") val contentRating: String? = null,
     @SerialName("original_language") private val originalLanguage: String? = null,
     @SerialName("canonical_url") private val canonicalUrl: String? = null,
     private val rating: Double? = null,
@@ -70,12 +71,13 @@ class Series(
     @SerialName("total_chapters") private val totalChapters: Double? = null,
     private val published: Published? = null,
     private val source: SourceIds? = null,
-    private val tags: List<SeriesTag>? = null,
+    val tags: List<SeriesTag>? = null,
     private val links: List<Link>? = null,
 ) {
     private fun displayTitle(): String? {
         val all = titles.orEmpty()
         val english = all.filter { it.language == "en" }
+
         return (
             english.firstOrNull { it.isPrimary == true }
                 ?: english.firstOrNull()
@@ -96,6 +98,7 @@ class Series(
         manga.thumbnailUrl = cover?.detailUrl
         manga.author = authors.orEmpty().joinToString().ifEmpty { null }
         manga.artist = artists.orEmpty().joinToString().ifEmpty { null }
+
         manga.status = when (status) {
             "releasing" -> SManga.Status.ONGOING
             "completed" -> SManga.Status.COMPLETED
@@ -103,6 +106,7 @@ class Series(
             "cancelled" -> SManga.Status.CANCELLED
             else -> SManga.Status.UNKNOWN
         }
+
         manga.contentRating = when (contentRating) {
             "safe" -> SManga.ContentRating.Everyone
             "suggestive" -> SManga.ContentRating.Teen
@@ -110,18 +114,29 @@ class Series(
             "pornographic" -> SManga.ContentRating.Adults
             else -> null
         }
+
         manga.genres = tags.orEmpty()
             .filter { it.isSpoiler != true }
-            .sortedWith(compareByDescending<SeriesTag> { it.isGenre == true }.thenBy { it.weightRank() })
+            .sortedWith(
+                compareByDescending<SeriesTag> { it.isGenre == true }
+                    .thenBy { it.weightRank() },
+            )
             .map { it.name }
             .distinct()
+
         manga.trackers = source?.toTrackers(id) ?: SManga.Trackers(mangaBaka = id.toString())
         manga.description = buildDescription(manga.title)
     }
 
     private fun buildDescription(title: String): String? {
-        val alternativeTitles = titles.orEmpty().map { it.title }.filter { it != title }.distinct().take(10)
+        val alternativeTitles = titles.orEmpty()
+            .map { it.title }
+            .filter { it != title }
+            .distinct()
+            .take(10)
+
         val year = published?.startDate?.take(4)
+
         return MarkdownDescription.Builder()
             .rating(rating?.div(10), max = 10, votes = ratingCount?.toInt())
             .info(
@@ -156,7 +171,6 @@ class Cover(
     private val x250: String? = null,
     private val raw: String? = null,
 ) {
-    // Browsing shows small covers, which load much faster than the big ones
     val listUrl get() = x250 ?: x350 ?: raw
     val detailUrl get() = x350 ?: x250 ?: raw
 }
@@ -170,6 +184,7 @@ class Published(
 class SeriesTag(
     val name: String,
     @SerialName("is_genre") val isGenre: Boolean? = null,
+    @SerialName("is_demographic") val isDemographic: Boolean? = null,
     @SerialName("is_spoiler") val isSpoiler: Boolean? = null,
     private val weight: String? = null,
 ) {

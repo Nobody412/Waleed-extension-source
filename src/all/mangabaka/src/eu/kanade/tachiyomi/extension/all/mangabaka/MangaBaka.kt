@@ -1,5 +1,8 @@
+
 package eu.kanade.tachiyomi.extension.all.mangabaka
 
+import androidx.preference.PreferenceScreen
+import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import keiyoushi.annotation.Source
@@ -13,6 +16,7 @@ import keiyoushi.source.model.SChapter
 import keiyoushi.source.model.SManga
 import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.utils.firstInstance
+import keiyoushi.utils.getPreferences
 import keiyoushi.utils.parseAs
 import kotlinx.serialization.json.JsonElement
 import okhttp3.HttpUrl
@@ -23,7 +27,13 @@ import kotlin.time.Duration.Companion.seconds
 
 // MangaBaka is a metadata database, so this source only browses and filters; it has no chapters to read
 @Source
-abstract class MangaBaka : KeiSource() {
+abstract class MangaBaka : KeiSource(), ConfigurableSource {
+
+    private val globalSettings by lazy { GlobalSettings(getPreferences()) }
+
+    override fun setupPreferenceScreen(screen: PreferenceScreen) {
+        globalSettings.setupPreferenceScreen(screen)
+    }
 
     // Only the API is throttled, never the cover images, or covers and taps end up queued behind each other.
     // MangaBaka allows 30 searches and 120 other requests per minute per IP, so stay a little under both.
@@ -45,12 +55,10 @@ abstract class MangaBaka : KeiSource() {
 
     override suspend fun getPopularMangaList(page: Int): MangasPage = browse(page) {
         addQueryParameter("sort_by", "score_desc")
-        DEFAULT_CONTENT_RATINGS.forEach { addQueryParameter("content_rating", it) }
     }
 
     override suspend fun getLatestMangaList(page: Int): MangasPage = browse(page) {
         addQueryParameter("sort_by", "latest")
-        DEFAULT_CONTENT_RATINGS.forEach { addQueryParameter("content_rating", it) }
     }
 
     override suspend fun getSearchMangaList(page: Int, query: String, filters: FilterList): MangasPage {
@@ -76,14 +84,20 @@ abstract class MangaBaka : KeiSource() {
                     is TagModeFilter -> if (filter.value != "and") addQueryParameter("tag_mode", filter.value)
                     is TagGroup -> filter.state.forEach {
                         when {
-                            it.isIncluded() -> addQueryParameter("tag", it.id.toString())
-                            it.isExcluded() -> addQueryParameter("tag_not", it.id.toString())
+                            it.isIncluded() && it.id !in includedTags ->
+                                addQueryParameter("tag", it.id.toString())
+
+                            it.isExcluded() && it.id !in excludedTags ->
+                                addQueryParameter("tag_not", it.id.toString())
                         }
                     }
                     is AnimeFilter -> filter.value?.let { addQueryParameter("has_anime", it) }
-                    is StaffFilter -> filter.state.trim().takeIf { it.isNotEmpty() }?.let { addQueryParameter("staff", it) }
-                    is YearFromFilter -> filter.state.asYear()?.let { addQueryParameter("published_start_date_lower", "$it-01-01") }
-                    is YearToFilter -> filter.state.asYear()?.let { addQueryParameter("published_start_date_upper", "$it-12-31") }
+                    is StaffFilter -> filter.state.trim().takeIf { it.isNotEmpty() }
+                        ?.let { addQueryParameter("staff", it) }
+                    is YearFromFilter -> filter.state.asYear()
+                        ?.let { addQueryParameter("published_start_date_lower", "$it-01-01") }
+                    is YearToFilter -> filter.state.asYear()
+                        ?.let { addQueryParameter("published_start_date_upper", "$it-12-31") }
                     is MinRatingFilter -> filter.state.trim().toIntOrNull()?.coerceIn(0, 100)
                         ?.let { addQueryParameter("rating_lower", it.toString()) }
                     else -> {}
@@ -131,8 +145,15 @@ abstract class MangaBaka : KeiSource() {
             .addQueryParameter("limit", PAGE_SIZE.toString())
             .apply(params)
             .build()
+
         val result = client.get(url, Fetch.XHR).parseAs<SeriesList>()
-        return MangasPage(result.data.mapNotNull { it.toSManga() }, result.hasNextPage)
+
+        val mangas = result.data.asSequence()
+            .filter(globalSettings::allows)
+            .mapNotNull { it.toSManga() }
+            .toList()
+
+        return MangasPage(mangas, result.hasNextPage)
     }
 
     override suspend fun getMangaByUrl(url: HttpUrl): SManga? {
@@ -169,15 +190,19 @@ abstract class MangaBaka : KeiSource() {
             .addPathSegment("similar")
             .addQueryParameter("limit", MAX_SIMILAR.toString())
             .build()
-        return client.get(url, Fetch.XHR).parseAs<SimilarList>().data.mapNotNull { it.series.toSManga() }
+
+        return client.get(url, Fetch.XHR).parseAs<SimilarList>().data
+            .mapNotNull { it.series.toSManga() }
     }
 
-    override suspend fun getPageList(chapter: SChapter): List<Page> = throw UnsupportedOperationException("MangaBaka has no chapters")
+    override suspend fun getPageList(chapter: SChapter): List<Page> =
+        throw UnsupportedOperationException("MangaBaka has no chapters")
 
     override val supportsFilterFetching = true
 
     // The whole tag tree in one request
-    override suspend fun fetchFilterData(): JsonElement = client.get("$API_URL/v1/tags".toHttpUrl(), Fetch.XHR).parseAs()
+    override suspend fun fetchFilterData(): JsonElement =
+        client.get("$API_URL/v1/tags".toHttpUrl(), Fetch.XHR).parseAs()
 
     override fun getFilterList(data: JsonElement?): FilterList {
         val genres = data?.let { tagsFrom(it).toGenreGroup() }
@@ -185,7 +210,6 @@ abstract class MangaBaka : KeiSource() {
         return FilterList(
             listOfNotNull<Filter<*>>(
                 SortFilter(),
-                Filter.Header("Tags: type names separated by commas, e.g. isekai, time travel. Unclear names show up to 5 suggestions."),
                 IncludeTagsFilter(),
                 ExcludeTagsFilter(),
                 TagModeFilter(),
@@ -208,4 +232,3 @@ private const val API_HOST = "api.mangabaka.org"
 private const val API_URL = "https://$API_HOST"
 private const val PAGE_SIZE = 40
 private const val MAX_SIMILAR = 24
-private val DEFAULT_CONTENT_RATINGS = listOf("safe", "suggestive")
