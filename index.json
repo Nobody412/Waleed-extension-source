@@ -1,0 +1,34 @@
+{
+  "name": "MangaBaka Browse",
+  "badgeLabel": "WLD",
+  "signingKey": "44f4b1ad956397aa4a2ca37709905a478281504153c6ed4fbd645a0b6f0e6a69",
+  "contact": {
+    "website": "https://github.com/Nobody412/Waleed-extension-source"
+  },
+  "iconUrl": "https://raw.githubusercontent.com/Nobody412/Waleed-extension-source/main/src/all/mangabaka/res/mipmap-xxxhdpi/ic_launcher.png",
+  "extensionList": {
+    "extensions": [
+      {
+        "name": "MangaBaka Browse",
+        "packageName": "eu.kanade.tachiyomi.extension.all.mangabakabrowse",
+        "resources": {
+          "apkUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/v1.6.2/tachiyomi-all.mangabakabrowse-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/Nobody412/Waleed-extension-source/main/src/all/mangabaka/res/mipmap-xxxhdpi/ic_launcher.png",
+          "jarUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/v1.6.2/tachiyomi-all.mangabakabrowse-v1.6.2.jar"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_MIXED",
+        "sources": [
+          {
+            "id": "3725101173817673061",
+            "name": "MangaBaka Browse",
+            "language": "en",
+            "homeUrl": "https://mangabaka.org"
+          }
+        ]
+      }
+    ]
+  }
+}
