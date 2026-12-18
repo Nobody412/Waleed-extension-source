@@ -41,7 +41,7 @@ class TagList(
     val data: List<Tag>,
 )
 
-// Entry of the tag tree used to build the filters
+// Entry of the tag tree used to build the filters.
 @Serializable
 class Tag(
     val id: Int,
@@ -50,7 +50,6 @@ class Tag(
     @SerialName("is_genre") val isGenre: Boolean? = null,
     @SerialName("is_spoiler") val isSpoiler: Boolean? = null,
     @SerialName("merged_with") val mergedWith: Int? = null,
-    @SerialName("series_count") val seriesCount: Double? = null,
 )
 
 @Serializable
@@ -86,16 +85,16 @@ class Series(
             )?.title
     }
 
-    // Entries without a title can't be shown, so listings skip them
+    // Entries without a title can't be shown, so listings skip them.
     fun toSManga(): SManga? = SManga(
         url = id.toString(),
         title = displayTitle() ?: return null,
-        thumbnailUrl = cover?.listUrl,
+        thumbnailUrl = cover?.url,
     )
 
     fun applyDetails(manga: SManga) {
         displayTitle()?.let { manga.title = it }
-        manga.thumbnailUrl = cover?.detailUrl
+        manga.thumbnailUrl = cover?.url
         manga.author = authors.orEmpty().joinToString().ifEmpty { null }
         manga.artist = artists.orEmpty().joinToString().ifEmpty { null }
 
@@ -124,7 +123,9 @@ class Series(
             .map { it.name }
             .distinct()
 
-        manga.trackers = source?.toTrackers(id) ?: SManga.Trackers(mangaBaka = id.toString())
+        manga.trackers = source?.toTrackers(id)
+            ?: SManga.Trackers(mangaBaka = id.toString())
+
         manga.description = buildDescription(manga.title)
     }
 
@@ -171,8 +172,7 @@ class Cover(
     private val x250: String? = null,
     private val raw: String? = null,
 ) {
-    val listUrl get() = x250 ?: x350 ?: raw
-    val detailUrl get() = x350 ?: x250 ?: raw
+    val url get() = x350 ?: x250 ?: raw
 }
 
 @Serializable
@@ -188,10 +188,17 @@ class SeriesTag(
     @SerialName("is_spoiler") val isSpoiler: Boolean? = null,
     private val weight: String? = null,
 ) {
-    fun weightRank() = WEIGHTS.indexOf(weight).takeIf { it >= 0 } ?: WEIGHTS.size
+    fun weightRank() =
+        WEIGHTS.indexOf(weight).takeIf { it >= 0 } ?: WEIGHTS.size
 
     private companion object {
-        val WEIGHTS = listOf("core", "defining", "recurrent", "incidental", "unweighted")
+        val WEIGHTS = listOf(
+            "core",
+            "defining",
+            "recurrent",
+            "incidental",
+            "unweighted",
+        )
     }
 }
 
@@ -222,7 +229,7 @@ class SourceIds(
     )
 }
 
-// Some trackers use numeric ids and others strings
+// Some trackers use numeric ids and others strings.
 @Serializable
 class ExternalId(
     private val id: JsonPrimitive? = null,
