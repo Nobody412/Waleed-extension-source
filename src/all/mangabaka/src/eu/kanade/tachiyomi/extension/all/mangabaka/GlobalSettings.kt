@@ -1,3 +1,4 @@
+
 package eu.kanade.tachiyomi.extension.all.mangabaka
 
 import android.content.SharedPreferences
@@ -6,14 +7,14 @@ import androidx.preference.EditTextPreference
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.PreferenceScreen
 
-/** Preferences shared by every MangaBaka catalogue view. */
-class GlobalSettings(private val preferences: SharedPreferences) {
-
+class GlobalSettings(
+    private val preferences: SharedPreferences,
+) {
     fun setupPreferenceScreen(screen: PreferenceScreen) {
         CheckBoxPreference(screen.context).apply {
             key = KEY_ENABLED
             title = "Enable global filters"
-            summary = "Apply these exclusions to popular, latest and search results"
+            summary = "Apply global exclusions to popular, latest and search results"
             setDefaultValue(true)
         }.also(screen::addPreference)
 
@@ -21,8 +22,8 @@ class GlobalSettings(private val preferences: SharedPreferences) {
             key = KEY_EXCLUDED_GENRES
             title = "Excluded genres"
             dialogTitle = title
-            dialogMessage = "Enter genre names separated by commas. Names are matched without regard to case."
-            summary = "Comma-separated genre names; leave empty for none"
+            dialogMessage = "Enter genre names separated by commas."
+            summary = "Comma-separated genre names"
             setDefaultValue("")
         }.also(screen::addPreference)
 
@@ -30,8 +31,8 @@ class GlobalSettings(private val preferences: SharedPreferences) {
             key = KEY_EXCLUDED_TAGS
             title = "Excluded tags"
             dialogTitle = title
-            dialogMessage = "Enter tag names separated by commas. Names are matched without regard to case."
-            summary = "Comma-separated tag names; leave empty for none"
+            dialogMessage = "Enter tag names separated by commas."
+            summary = "Comma-separated tag names"
             setDefaultValue("")
         }.also(screen::addPreference)
 
@@ -39,8 +40,8 @@ class GlobalSettings(private val preferences: SharedPreferences) {
             key = KEY_DEMOGRAPHICS
             title = "Demographic blacklist"
             dialogTitle = title
-            dialogMessage = "Enter demographic tag names separated by commas (for example, Shounen or Josei)."
-            summary = "Comma-separated demographic names; leave empty for none"
+            dialogMessage = "Enter demographic names separated by commas."
+            summary = "Comma-separated demographic names"
             setDefaultValue("")
         }.also(screen::addPreference)
 
@@ -50,63 +51,81 @@ class GlobalSettings(private val preferences: SharedPreferences) {
             dialogTitle = title
             entries = RATING_LABELS
             entryValues = RATING_VALUES
-            setDefaultValue(setOf("safe", "suggestive"))
-            summary = "Select allowed ratings; clear all to allow every rating (unless Hide NSFW is enabled)"
+            setDefaultValue(DEFAULT_RATINGS)
+            summary = "Select the content ratings allowed globally"
         }.also(screen::addPreference)
 
         CheckBoxPreference(screen.context).apply {
             key = KEY_HIDE_NSFW
-            title = "Hide NSFW content"
-            summary = "Always exclude erotica and pornographic titles, regardless of the allowed ratings above"
+            title = "Hide NSFW"
+            summary = "Exclude erotica and pornographic content regardless of the rating selection"
             setDefaultValue(false)
         }.also(screen::addPreference)
     }
 
-    val enabled
+    val enabled: Boolean
         get() = preferences.getBoolean(KEY_ENABLED, true)
 
-    val excludedGenres
+    val excludedGenres: Set<String>
         get() = preferences.getString(KEY_EXCLUDED_GENRES, "").orEmpty().asNames()
 
-    val excludedTags
+    val excludedTags: Set<String>
         get() = preferences.getString(KEY_EXCLUDED_TAGS, "").orEmpty().asNames()
 
-    val demographicBlacklist
+    val demographicBlacklist: Set<String>
         get() = preferences.getString(KEY_DEMOGRAPHICS, "").orEmpty().asNames()
 
-    val allowedRatings
-        get() = preferences.getStringSet(KEY_RATINGS, setOf("safe", "suggestive")) ?: emptySet()
+    val allowedRatings: Set<String>
+        get() = preferences.getStringSet(KEY_RATINGS, DEFAULT_RATINGS)?.toSet() ?: emptySet()
 
-    val hideNsfw
+    val hideNsfw: Boolean
         get() = preferences.getBoolean(KEY_HIDE_NSFW, false)
 
     fun allows(series: Series): Boolean {
         if (!enabled) return true
 
-        val rating = series.contentRating
-        if (rating == null) return false
+        val rating = series.contentRating?.lowercase()
+
         if (hideNsfw && rating in NSFW_RATINGS) return false
-        if (allowedRatings.isNotEmpty() && rating !in allowedRatings) return false
 
-        val seriesTags = series.tags.orEmpty()
-        val excludedGenreSet = excludedGenres
-        val excludedTagSet = excludedTags
-        val excludedDemographicSet = demographicBlacklist
-
-        return seriesTags.none { tag ->
-            val name = tag.name.normalized()
-            (tag.isGenre == true && name in excludedGenreSet) ||
-                name in excludedTagSet ||
-                (tag.isDemographic == true && name in excludedDemographicSet)
+        if (allowedRatings.isNotEmpty() && rating !in allowedRatings) {
+            return false
         }
+
+        val tags = series.tags.orEmpty()
+
+        if (tags.any {
+            it.isGenre == true && normalize(it.name) in excludedGenres
+        }) {
+            return false
+        }
+
+        if (tags.any {
+            normalize(it.name) in excludedTags
+        }) {
+            return false
+        }
+
+        if (tags.any {
+            it.isDemographic == true &&
+                normalize(it.name) in demographicBlacklist
+        }) {
+            return false
+        }
+
+        return true
     }
 
-    private fun String.asNames() = split(',')
-        .map { it.trim().normalized() }
-        .filter { it.isNotEmpty() }
-        .toSet()
+    private fun String.asNames(): Set<String> =
+        split(',')
+            .map { normalize(it) }
+            .filter { it.isNotEmpty() }
+            .toSet()
 
-    private fun String.normalized() = lowercase().replace(Regex("[\\s_-]+"), " ").trim()
+    private fun normalize(value: String): String =
+        value.lowercase()
+            .replace(NAME_SEPARATORS, " ")
+            .trim()
 
     companion object {
         const val KEY_ENABLED = "global_filters_enabled"
@@ -116,8 +135,24 @@ class GlobalSettings(private val preferences: SharedPreferences) {
         const val KEY_RATINGS = "global_allowed_ratings"
         const val KEY_HIDE_NSFW = "global_hide_nsfw"
 
-        val RATING_VALUES = arrayOf("safe", "suggestive", "erotica", "pornographic")
-        val RATING_LABELS = arrayOf("Safe", "Suggestive", "Erotica", "Pornographic")
+        private val NAME_SEPARATORS = Regex("[\\s_-]+")
+
+        val RATING_VALUES = arrayOf(
+            "safe",
+            "suggestive",
+            "erotica",
+            "pornographic",
+        )
+
+        val RATING_LABELS = arrayOf(
+            "Safe",
+            "Suggestive",
+            "Erotica",
+            "Pornographic",
+        )
+
+        val DEFAULT_RATINGS = setOf("safe", "suggestive")
+
         val NSFW_RATINGS = setOf("erotica", "pornographic")
     }
 }
