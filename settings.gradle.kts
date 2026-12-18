@@ -33,7 +33,7 @@ dependencyResolutionManagement {
 rootProject.name = "MangaBakaBrowse"
 
 /**
- * This fork only contains one extension (src/all/mangabaka).
+ * This fork contains the MangaBaka and MangaUpdates extensions (src/all/mangabaka, src/all/mangaupdates).
  */
 loadAllIndividualExtensions()
 

@@ -39,7 +39,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :src:all:mangabaka:assembleRelease
+          ./gradlew :src:all:mangabaka:assembleRelease :src:all:mangaupdates:assembleRelease
       - name: Get signing key fingerprint
         id: key
         env:
@@ -68,18 +68,27 @@ jobs:
           python -m pip install --user protobuf grpcio-tools
           python -m grpc_tools.protoc -I .github/scripts --python_out=.github/scripts .github/scripts/index.proto
           cd .github/scripts
-          python publish_repo.py "$GITHUB_WORKSPACE/src/all/mangabaka/build" "$GITHUB_WORKSPACE/repo-branch" "${{ steps.key.outputs.sha256 }}"
+          python publish_repo.py "$GITHUB_WORKSPACE/repo-branch" "${{ steps.key.outputs.sha256 }}" \
+            "$GITHUB_WORKSPACE/src/all/mangabaka/build" "$GITHUB_WORKSPACE/src/all/mangaupdates/build"
 
       - name: Upload release files
         if: steps.index.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.index.outputs.tag }}
-          TITLE: ${{ steps.index.outputs.title }}
+          RELEASES: ${{ steps.index.outputs.releases }}
         run: |
-          gh release create "$TAG" "${{ steps.index.outputs.apk }}" "${{ steps.index.outputs.jar }}" \
-            --title "$TITLE" --notes "Automated build of $GITHUB_SHA" \
-            || gh release upload "$TAG" "${{ steps.index.outputs.apk }}" "${{ steps.index.outputs.jar }}" --clobber
+          python - <<'PY'
+          import json, os, subprocess
+
+          for release in json.loads(os.environ["RELEASES"]):
+              files = release["files"]
+              notes = f"Automated build of {os.environ['GITHUB_SHA']}"
+              created = subprocess.run(
+                  ["gh", "release", "create", release["tag"], *files, "--title", release["title"], "--notes", notes]
+              )
+              if created.returncode != 0:
+                  subprocess.run(["gh", "release", "upload", release["tag"], *files, "--clobber"], check=True)
+          PY
 
       - name: Publish index
         if: steps.index.outputs.changed == 'true'
