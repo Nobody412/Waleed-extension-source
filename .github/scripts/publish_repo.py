@@ -54,8 +54,8 @@ else:
     changed = True
 
 if changed:
-    raw = f"https://raw.githubusercontent.com/{repo_name}/main/src/all/mangabaka/res/mipmap-xxxhdpi/ic_launcher.png"
-    repo_icon = f"https://raw.githubusercontent.com/{repo_name}/main/repo-icon.png"
+    raw = f"https://raw.githubusercontent.com/{repo_name}/main/src/all/mangabaka/res/mipmap-xxxhdpi/ic_launcher.png?v={version_code}"
+    repo_icon = f"https://raw.githubusercontent.com/{repo_name}/main/repo-icon.png?v={version_code}"
     release = f"https://github.com/{repo_name}/releases/download/{tag}"
     extension = index_pb2.Extension(
         name=info["name"],
