@@ -102,50 +102,45 @@ class TagTriState(name: String, val id: Int) : Filter.TriState(name)
 
 class TagGroup(name: String, tags: List<TagTriState>) : Filter.Group<TagTriState>(name, tags)
 
-class IncludeTagsFilter : Filter.Text("Include tags (comma separated)")
+fun List<Tag>.toTagGroups(): List<TagGroup> {
+    val tags = filter { it.mergedWith == null }
+    val byId = tags.associateBy { it.id }
+    val nameCounts = tags.groupingBy { it.name }.eachCount()
 
-class ExcludeTagsFilter : Filter.Text("Exclude tags (comma separated)")
+    fun Tag.label(): String {
+        val parentName = parentId?.let { byId[it]?.name }
+        val base = if (nameCounts.getValue(name) > 1 && parentName != null) {
+            "$name ($parentName)"
+        } else {
+            name
+        }
 
-fun List<Tag>.toGenreGroup(): TagGroup? = filter { it.isGenre == true }
-    .sortedBy { it.name.lowercase() }
-    .map { TagTriState(it.name, it.id) }
-    .takeIf { it.isNotEmpty() }
-    ?.let { TagGroup("Genres", it) }
-
-private const val MAX_SUGGESTIONS = 8
-
-private val SEPARATORS = Regex("[\\s_-]+")
-
-private fun String.normalized() = lowercase().replace(SEPARATORS, " ").trim()
-
-/**
- * Resolves user-entered tag names.
- * Exact matches win, then unique prefix/substring matches.
- * Ambiguous matches produce suggestions.
- */
-fun List<Tag>.resolveTag(typed: String): Tag {
-    val query = typed.normalized()
-
-    filter { it.name.normalized() == query }
-        .maxByOrNull { it.seriesCount ?: 0.0 }
-        ?.let { return it }
-
-    val candidates = filter { it.name.normalized().startsWith(query) }
-        .ifEmpty { filter { it.name.normalized().contains(query) } }
-
-    if (candidates.size == 1) return candidates.single()
-
-    require(candidates.isNotEmpty()) {
-        "No tag found for \"$typed\". Check the spelling or use a tag from the Genres filter."
+        return if (isSpoiler == true) "$base (spoiler)" else base
     }
 
-    val suggestions = candidates
-        .sortedByDescending { it.seriesCount ?: 0.0 }
-        .map { it.name }
-        .distinct()
-        .take(MAX_SUGGESTIONS)
+    fun Tag.rootName(): String {
+        var current = this
 
-    throw IllegalArgumentException(
-        "Tag \"$typed\" is ambiguous. Try one of: ${suggestions.joinToString()}. Use the exact tag name.",
+        repeat(MAX_TREE_DEPTH) {
+            current = current.parentId?.let { byId[it] } ?: return current.name
+        }
+
+        return current.name
+    }
+
+    fun group(name: String, members: List<Tag>) = TagGroup(
+        name,
+        members.sortedBy { it.name.lowercase() }.map { TagTriState(it.label(), it.id) },
     )
+
+    val (genres, others) = tags.partition { it.isGenre == true }
+
+    return listOfNotNull(
+        genres.takeIf { it.isNotEmpty() }?.let { group("Genres", it) },
+    ) + others
+        .groupBy { it.rootName() }
+        .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+        .map { (root, members) -> group(root, members) }
 }
+
+private const val MAX_TREE_DEPTH = 10
