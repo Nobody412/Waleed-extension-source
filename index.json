@@ -33,13 +33,13 @@
         "name": "MangaUpdates",
         "packageName": "eu.kanade.tachiyomi.extension.all.mangaupdatesbrowse",
         "resources": {
-          "apkUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/mangaupdates-v1.6.1/mangaupdates-v1.6.1.apk",
-          "iconUrl": "https://raw.githubusercontent.com/Nobody412/Waleed-extension-source/main/src/all/mangaupdates/res/mipmap-xxxhdpi/ic_launcher.png?v=106001",
-          "jarUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/mangaupdates-v1.6.1/mangaupdates-v1.6.1.jar"
+          "apkUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/mangaupdates-v1.6.5/mangaupdates-v1.6.5.apk",
+          "iconUrl": "https://raw.githubusercontent.com/Nobody412/Waleed-extension-source/main/src/all/mangaupdates/res/mipmap-xxxhdpi/ic_launcher.png?v=106005",
+          "jarUrl": "https://github.com/Nobody412/Waleed-extension-source/releases/download/mangaupdates-v1.6.5/mangaupdates-v1.6.5.jar"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106005",
+        "versionName": "1.6.5",
         "contentWarning": "CONTENT_WARNING_MIXED",
         "sources": [
           {
