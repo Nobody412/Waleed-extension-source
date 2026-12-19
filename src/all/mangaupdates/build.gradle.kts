@@ -7,7 +7,7 @@ plugins {
 keiyoushi {
     name = "MangaUpdates"
     pkgName = "all.mangaupdatesbrowse"
-    versionCode = 1
+    versionCode = 5
     contentWarning = ContentWarning.MIXED
 
     source {

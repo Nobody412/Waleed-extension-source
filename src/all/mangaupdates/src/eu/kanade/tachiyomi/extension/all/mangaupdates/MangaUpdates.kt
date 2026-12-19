@@ -261,14 +261,18 @@ abstract class MangaUpdates :
     // Genres and categories change rarely, so the framework caches them on disk
     override suspend fun fetchFilterData(): JsonElement {
         val genres = client.get(API_GENRES_URL, apiHeaders, Fetch.XHR).parseAs<List<GenreInfo>>()
-        val data = FilterData(genres = genres, categories = fetchCategories())
+        val categories = if (FETCH_NEW_CATEGORIES) fetchCategories() else emptyList()
+        val data = FilterData(genres = genres, categories = categories)
         return jsonInstance.encodeToJsonElement(FilterData.serializer(), data)
     }
 
     override fun getFilterList(data: JsonElement?): FilterList {
         val filterData = data?.let(::filterDataFrom)
         val genreGroup = filterData?.genres?.toGenreGroup()
-        val categoryGroups = filterData?.categories?.toCategoryGroups().orEmpty()
+        // Fetched tags come first so they keep their usage counts; the bundled list fills in the rest and
+        // makes the tag groups available even before the first fetch has finished.
+        val categoryGroups = (filterData?.categories.orEmpty() + BUNDLED_CATEGORIES)
+            .toCategoryGroups(globalSettings.categoryListOptions)
 
         return FilterList(
             listOfNotNull<Filter<*>>(
@@ -331,7 +335,10 @@ private const val API_HOST = "api.mangaupdates.com"
 private const val API_URL = "https://$API_HOST"
 private const val PAGE_SIZE = 50
 private const val CATEGORY_PAGE_SIZE = 50
-private const val MAX_CATEGORY_PAGES = 12
+private const val MAX_CATEGORY_PAGES = 80
+
+// Set to false once every tag is bundled in CategoryAssignments.kt, to stop the ~63 requests that look for new tags.
+private const val FETCH_NEW_CATEGORIES = true
 private const val USER_AGENT = "WaleedMangaUpdates/0.1 " +
     "(+https://github.com/Nobody412/Waleed-extension-source)"
 private val API_SEARCH_URL = "$API_URL/v1/series/search".toHttpUrl()

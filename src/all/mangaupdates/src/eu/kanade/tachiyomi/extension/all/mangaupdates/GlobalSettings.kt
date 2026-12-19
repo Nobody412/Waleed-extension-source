@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.extension.all.mangaupdates
 
 import android.content.SharedPreferences
+import android.text.InputType
+import androidx.preference.ListPreference
 import androidx.preference.CheckBoxPreference
 import androidx.preference.EditTextPreference
 import androidx.preference.PreferenceScreen
@@ -40,6 +42,35 @@ class GlobalSettings(private val preferences: SharedPreferences) {
             summary = "Exclude titles tagged with Adult, Hentai, Doujinshi, Lolicon, Shotacon, Smut, Ecchi or Mature"
             setDefaultValue(false)
         }.also(screen::addPreference)
+
+        EditTextPreference(screen.context).apply {
+            key = KEY_HIDDEN_CATEGORIES
+            title = "Hidden categories"
+            dialogTitle = title
+            dialogMessage = "Category names to leave out of the filter list, separated by commas. " +
+                "Typing them in the include/exclude boxes still works."
+            summary = "Comma-separated category names; leave empty to show all"
+            setDefaultValue("")
+        }.also(screen::addPreference)
+
+        EditTextPreference(screen.context).apply {
+            key = KEY_MIN_CATEGORY_USAGE
+            title = "Minimum category usage"
+            dialogTitle = title
+            dialogMessage = "Hide categories used by fewer series than this. Use 0 to show every category."
+            summary = "Hide categories used by few series; 0 shows all"
+            setDefaultValue("0")
+            setOnBindEditTextListener { it.inputType = InputType.TYPE_CLASS_NUMBER }
+        }.also(screen::addPreference)
+
+        ListPreference(screen.context).apply {
+            key = KEY_CATEGORY_SORT
+            title = "Sort categories by"
+            entries = arrayOf("Name", "Most used")
+            entryValues = arrayOf(SORT_NAME, SORT_USAGE)
+            summary = "%s"
+            setDefaultValue(SORT_NAME)
+        }.also(screen::addPreference)
     }
 
     val enabled
@@ -53,6 +84,13 @@ class GlobalSettings(private val preferences: SharedPreferences) {
 
     val hideNsfw
         get() = preferences.getBoolean(KEY_HIDE_NSFW, false)
+
+    val categoryListOptions
+        get() = CategoryListOptions(
+            hidden = preferences.getString(KEY_HIDDEN_CATEGORIES, "").orEmpty().asNames(),
+            minUsage = preferences.getString(KEY_MIN_CATEGORY_USAGE, "0")?.trim()?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+            sortByUsage = preferences.getString(KEY_CATEGORY_SORT, SORT_NAME) == SORT_USAGE,
+        )
 
     fun allows(series: SeriesRecord): Boolean {
         if (!enabled) return true
@@ -77,6 +115,11 @@ class GlobalSettings(private val preferences: SharedPreferences) {
         const val KEY_EXCLUDED_GENRES = "global_excluded_genres"
         const val KEY_DEMOGRAPHICS = "global_demographic_blacklist"
         const val KEY_HIDE_NSFW = "global_hide_nsfw"
+        const val KEY_HIDDEN_CATEGORIES = "hidden_categories"
+        const val KEY_MIN_CATEGORY_USAGE = "min_category_usage"
+        const val KEY_CATEGORY_SORT = "category_sort"
+        private const val SORT_NAME = "name"
+        private const val SORT_USAGE = "usage"
     }
 }
 
