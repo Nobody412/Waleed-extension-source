@@ -338,7 +338,7 @@ private const val CATEGORY_PAGE_SIZE = 50
 private const val MAX_CATEGORY_PAGES = 80
 
 // Set to false once every tag is bundled in CategoryAssignments.kt, to stop the ~63 requests that look for new tags.
-private const val FETCH_NEW_CATEGORIES = true
+private const val FETCH_NEW_CATEGORIES = false
 private const val USER_AGENT = "WaleedMangaUpdates/0.1 " +
     "(+https://github.com/Nobody412/Waleed-extension-source)"
 private val API_SEARCH_URL = "$API_URL/v1/series/search".toHttpUrl()
