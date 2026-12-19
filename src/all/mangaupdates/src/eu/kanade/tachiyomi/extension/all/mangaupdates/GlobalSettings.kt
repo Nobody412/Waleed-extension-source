@@ -2,9 +2,9 @@ package eu.kanade.tachiyomi.extension.all.mangaupdates
 
 import android.content.SharedPreferences
 import android.text.InputType
-import androidx.preference.ListPreference
 import androidx.preference.CheckBoxPreference
 import androidx.preference.EditTextPreference
+import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
 
 /** Preferences shared by every MangaUpdates catalogue view. */
